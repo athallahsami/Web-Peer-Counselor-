@@ -31,11 +31,23 @@ class PeerCounselorFlowTest extends TestCase
         $sesi = SesiChat::first();
         $this->assertNotNull($sesi);
         $this->assertSame('Awan Biru', $sesi->nama_samaran);
-        $this->assertSame('aktif', $sesi->status);
+        $this->assertSame('menunggu', $sesi->status);
+        $this->assertNull($sesi->started_at);
 
         $this->get(route('sesi.room'))
             ->assertOk()
-            ->assertSee('Awan Biru');
+            ->assertSee('Awan Biru')
+            ->assertSee('--:--')
+            ->assertSee('Menunggu persetujuan konselor');
+
+        // Konselor menyetujui (claim) sesi, barulah status aktif dan timer mulai berjalan.
+        $admin = PeerCounselor::firstOrFail();
+        $this->actingAs($admin, 'konselor')
+            ->post(route('konselor.sesi.claim', $sesi->id_sesi))
+            ->assertRedirect();
+
+        $this->assertSame('aktif', $sesi->fresh()->status);
+        $this->assertNotNull($sesi->fresh()->started_at);
 
         $msgResponse = $this->postJson(route('sesi.send'), [
             'isi' => 'Aku capek banget sama tugas.',
@@ -189,6 +201,7 @@ class PeerCounselorFlowTest extends TestCase
         ])->assertRedirect(route('konselor.riwayat'));
 
         $rujukan = Rujukan::where('id_sesi', $sesi->id_sesi)->firstOrFail();
+        $this->get(route('konselor.rujukan_list'))->assertOk()->assertSee('Pelangi');
         $this->patch(route('konselor.rujukan_list.update', $rujukan->id_rujukan), [
             'status' => 'diproses',
             'catatan_guru_bk' => 'Dijadwalkan konseling lanjutan.',

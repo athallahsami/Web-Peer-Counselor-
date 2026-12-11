@@ -99,7 +99,8 @@ class CounselorManagementController extends Controller
         $rujukans = $query
             ->orderByRaw("CASE tingkat_urgensi WHEN 'tinggi' THEN 1 WHEN 'sedang' THEN 2 WHEN 'rendah' THEN 3 ELSE 4 END")
             ->latest('created_at')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('counselor.rujukan_list', [
             'rujukans' => $rujukans,

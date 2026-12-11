@@ -11,7 +11,7 @@
                 <span class="h-2.5 w-2.5 rounded-full {{ $onlineCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400' }}"></span>
                 @if($onlineCount > 0)
                     {{ $onlineCount }} Peer Counselor sedang online
-                @else
+                @else   
                     Konselor sedang offline — kamu tetap bisa masuk ke ruang tunggu
                 @endif
             </div>

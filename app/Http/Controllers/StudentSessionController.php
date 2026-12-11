@@ -58,26 +58,20 @@ class StudentSessionController extends Controller
         $rawToken = Str::random(40);
         $tokenHash = hash('sha256', $rawToken);
 
-        $onlineCounselor = PeerCounselor::where('status_aktif', 'online')
-            ->inRandomOrder()
-            ->first();
-
         $sesi = SesiChat::create([
-            'id_konselor' => $onlineCounselor?->id_konselor,
+            'id_konselor' => null,
             'nama_samaran' => trim($validated['nama_samaran']),
             'session_token' => $tokenHash,
             'tanggal_sesi' => now()->toDateString(),
             'durasi_menit' => 30,
-            'status' => $onlineCounselor ? 'aktif' : 'menunggu',
-            'started_at' => $onlineCounselor ? now() : null,
+            'status' => 'menunggu',
+            'started_at' => null,
         ]);
 
         ChatMessage::create([
             'id_sesi' => $sesi->id_sesi,
             'tipe_pengirim' => 'sistem',
-            'isi' => $onlineCounselor
-                ? "Sesi dimulai — hanya kamu dan {$onlineCounselor->nama} yang melihat pesan ini."
-                : 'Sesi dibuat — menunggu Peer Counselor yang tersedia bergabung.',
+            'isi' => 'Sesi dibuat — menunggu Peer Counselor menyetujui dan bergabung ke ruang obrolan.',
             'tipe_pesan' => 'teks',
             'is_read' => true,
         ]);

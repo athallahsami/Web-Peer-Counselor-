@@ -121,17 +121,26 @@
         <div class="rounded-3xl border border-slate-100 bg-white/95 p-6 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Status sesi</p>
             <p id="timer-display" class="mt-2 text-4xl font-extrabold tracking-tight text-blue-600">
-                {{ sprintf('%02d:%02d', intdiv($remainingSeconds, 60), $remainingSeconds % 60) }}
+                @if($sesi->status === 'aktif' && $sesi->started_at)
+                    {{ sprintf('%02d:%02d', intdiv($remainingSeconds, 60), $remainingSeconds % 60) }}
+                @else
+                    --:--
+                @endif
             </p>
             <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 @php
                     $totalSec = max(1, $sesi->durasi_menit * 60);
-                    $pct = min(100, max(0, ($remainingSeconds / $totalSec) * 100));
+                    $pct = ($sesi->status === 'aktif' && $sesi->started_at)
+                        ? min(100, max(0, ($remainingSeconds / $totalSec) * 100))
+                        : 0;
                 @endphp
                 <div id="timer-bar" class="h-full rounded-full bg-blue-500 transition-all" style="width: {{ $pct }}%"></div>
             </div>
             <p class="mt-2 text-xs text-slate-500">
-                Sesi <span id="sesi-status-label">{{ $sesi->status }}</span> · durasi <span id="sesi-durasi">{{ $sesi->durasi_menit }}</span> menit
+                <span id="sesi-status-label">
+                    {{ $sesi->status === 'aktif' ? 'Sesi aktif' : 'Menunggu persetujuan konselor' }}
+                </span>
+                · durasi <span id="sesi-durasi">{{ $sesi->durasi_menit }}</span> menit
             </p>
 
             <hr class="my-5 border-slate-100">
@@ -170,6 +179,7 @@
     let lastMsgId = {{ $sesi->messages->last()?->id_message ?? 0 }};
     let remainingSeconds = {{ $remainingSeconds }};
     let totalMinutes = {{ $sesi->durasi_menit }};
+    let sesiStatus = '{{ $sesi->status }}';
     let lastEscTime = 0;
 
     chatBox.scrollTop = chatBox.scrollHeight;
@@ -251,7 +261,7 @@
     }
 
     setInterval(() => {
-        if (remainingSeconds > 0) {
+        if (sesiStatus === 'aktif' && remainingSeconds > 0) {
             remainingSeconds--;
             renderTimer();
         }
@@ -311,8 +321,15 @@
             }
             remainingSeconds = data.remaining_seconds;
             totalMinutes = data.durasi_menit;
+            sesiStatus = data.status;
             document.getElementById('sesi-durasi').textContent = data.durasi_menit;
-            document.getElementById('sesi-status-label').textContent = data.status;
+            document.getElementById('sesi-status-label').textContent = data.status === 'aktif'
+                ? 'Sesi aktif'
+                : 'Menunggu persetujuan konselor';
+
+            if (data.status === 'aktif') {
+                renderTimer();
+            }
 
             if (data.konselor_nama) {
                 document.getElementById('counselor-name').textContent = data.konselor_nama + ' · Peer Counselor';
